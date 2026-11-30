@@ -1,0 +1,21 @@
+# PDF Editing
+
+Language for correcting existing PDF text while preserving the document's appearance and usability.
+
+## Language
+
+**Text correction**:
+A small change to existing document text, such as replacing a number, name, date, or typo, with unrelated page content staying in place.
+_Avoid_: Rewrite, annotation
+
+**Direct text editing**:
+Editing existing text by selecting it on the page and typing in place, with visible selection, simple formatting controls, and undo.
+_Avoid_: Overlay editing
+
+**Quality preservation**:
+Unchanged content retains its appearance and sharpness, while edited text remains selectable and searchable and matches the original styling unless the user accepts a disclosed substitution.
+_Avoid_: Lossless editing
+
+**Font substitution**:
+A user-approved replacement of the original text font when editing. A substitution may change the appearance of the edited text.
+_Avoid_: Exact match
