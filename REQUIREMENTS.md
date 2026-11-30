@@ -5,6 +5,7 @@
 - A public editor, initially free, with no watermark on exports and no signup required to open, edit, or download.
 - Start with small corrections to existing text: numbers, names, dates, and typos.
 - Direct on-page editing with natural typing, visible selection, simple formatting controls, and undo.
+- Show ordinary corrections on the page as the user types. Keep Preview available as an optional check so users can make several corrections and download in one flow.
 - Preserve unchanged content's appearance and sharpness. Edited text should match the original styling and remain selectable and searchable. Disclose unsupported matches rather than silently substituting.
 - Aim to process documents in the browser. Revisit server processing only if a technical experiment demonstrates a need; the architecture is not yet committed.
 - Initially support PDFs containing actual text. Scanned and photographed pages are outside the initial editing scope.
@@ -22,6 +23,8 @@
 
 The initial product scope above is agreed. The user confirmed shared understanding and authorized a browser-based feasibility prototype covering a same-font correction, a longer replacement, and a missing-font-character case.
 
+The editing experience is under design. The feasibility prototype requires **Preview edit** and **Keep this edit** for each correction. The user wants the page to update during typing with a separate, optional **Preview** action. The role of Preview and the controls for opening and editing a document are still open.
+
 ## Technical validation still required
 
 - Validate browser-based replacement of existing PDF text while preserving unrelated content and original text styling.
@@ -33,4 +36,4 @@ The first controlled experiment is complete; see [the findings](docs/FEASIBILITY
 
 ## First acceptance scenario
 
-Open a supported PDF, click an existing “5,” replace it with “6,” and export with the rest of the page unchanged and the replacement matching the original styling.
+Open a supported PDF, click an existing “5,” and replace it with “6.” See the change on the page as you type, make another correction, and download without opening Preview. The exported corrections match the original styling and unrelated content keeps its appearance and position.

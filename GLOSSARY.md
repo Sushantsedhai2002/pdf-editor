@@ -9,7 +9,7 @@ A small change to existing document text, such as replacing a number, name, date
 _Avoid_: Rewrite, annotation
 
 **Direct text editing**:
-Editing existing text by selecting it on the page and typing in place, with visible selection, simple formatting controls, and undo.
+Editing existing text by selecting it on the page and seeing the correction in place as you type. An ordinary correction does not require a separate preview step.
 _Avoid_: Overlay editing
 
 **Quality preservation**:
