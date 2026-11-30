@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF text editing · Feasibility prototype</title>
+<style>
+@font-face{font-family:Roboto;src:url('./fixtures/Roboto-Regular.ttf')}
+*{box-sizing:border-box}body{margin:0;background:#edf0f5;color:#182236;font:16px/1.5 system-ui,sans-serif}button,input,select,textarea{font:inherit}button,.file-label{border:1px solid #c8d0df;background:white;color:#25334b;padding:9px 14px;border-radius:7px;cursor:pointer;font-weight:550}button:hover,.file-label:hover{background:#eef3ff;border-color:#7b94c1}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4c77e6;outline-offset:2px}button:disabled{opacity:.45;cursor:default}.primary{background:#275bd8;color:#fff;border-color:#275bd8}.primary:hover{background:#204bb3;color:white}header{padding:20px 28px;background:#fff;border-bottom:1px solid #d9dfeb;display:flex;align-items:center;justify-content:space-between;gap:18px}h1{font-size:21px;margin:0;letter-spacing:-.5px}p{margin:6px 0 14px}.muted{color:#5c687a;font-size:14px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.intro{padding:18px 28px 0;max-width:1100px}.intro p{margin:0}.scenarios{padding:16px 28px;display:flex;gap:8px;flex-wrap:wrap}.scenarios button[aria-selected=true]{border-color:#275bd8;color:#1744ae;background:#e5edff}.layout{display:grid;grid-template-columns:minmax(500px,1fr) 310px;gap:24px;padding:0 28px 28px;align-items:start}.workspace{min-width:0}.page-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}.paper-scroll{overflow:auto;padding:5px 5px 24px}.paper{position:relative;background:white;box-shadow:0 3px 16px #17233d24;margin:auto;overflow:hidden}canvas{display:block;width:100%;height:100%}#targets{position:absolute;inset:0}.text-target{position:absolute;border:1px solid transparent;background:transparent;padding:0;border-radius:2px;text-align:left;min-height:12px}.text-target:hover,.text-target:focus-visible{background:#3865dd12;border-color:#3865dd}.text-target.selected{border-color:#275bd8;background:#3865dd0a}#on-page-input{position:absolute;display:none;resize:horizontal;overflow:hidden;white-space:pre;border:2px solid #275bd8;border-radius:3px;background:#fff;color:#182236;line-height:1.32;padding:0 2px;min-height:30px;z-index:2;box-shadow:0 2px 8px #1e3a8020}aside{background:white;border:1px solid #d9dfeb;border-radius:10px;padding:20px}h2{font-size:16px;margin:0 0 12px}dl{margin:0 0 18px}dt{font-size:13px;color:#5c687a;margin-top:10px}dd{margin:2px 0;overflow-wrap:anywhere}label.field{display:block;font-size:14px;color:#42516a;margin:14px 0 5px}select{width:100%;border:1px solid #c8d0df;border-radius:6px;background:#fff;padding:8px}#status{padding:12px;background:#eef3ff;border-radius:6px;margin:14px 0;font-size:14px;white-space:pre-line}#status.warning{background:#fff2d8;color:#674600}#status.error{background:#ffeded;color:#902626}#status.success{background:#e7f5ec;color:#1c6138}.stack{display:grid;gap:8px}.hidden{display:none!important}details{margin-top:20px;border-top:1px solid #d9dfeb;padding-top:12px;font-size:14px;color:#5c687a}summary{cursor:pointer;font-weight:550}#file-name{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.badge{font-size:12px;color:#5c687a;font-weight:500;margin-left:8px}footer{padding:0 28px 24px;font-size:13px;color:#5c687a}@media(max-width:950px){.layout{grid-template-columns:1fr}.paper-scroll{max-height:75vh}header{align-items:flex-start;flex-direction:column}aside{max-width:700px}.intro,.scenarios,.layout{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header><div><h1>Make the small correction.<span class="badge">Feasibility prototype</span></h1><div class="muted">Existing text. Original styling. A real PDF download.</div></div><div class="actions"><label class="file-label" for="file">Open PDF</label><input id="file" type="file" accept="application/pdf,.pdf" hidden><button id="download" class="primary" disabled>Download PDF</button></div></header>
+<div class="intro"><p>Can we change existing text in your browser and keep the rest of the PDF intact? Try the three samples, or open your own text-based PDF.</p></div>
+<nav class="scenarios" aria-label="Guided experiments" role="tablist"><button role="tab" data-case="same-font" aria-selected="true">Same font: 5 to 6</button><button role="tab" data-case="longer-text" aria-selected="false">Longer text: 9 to 100</button><button role="tab" data-case="missing-glyph" aria-selected="false">Missing font character</button></nav>
+<main class="layout"><section class="workspace" aria-label="PDF page"><div class="page-tools"><div class="actions"><button id="previous" aria-label="Previous page" disabled>Previous</button><span id="page-number" class="muted">Loading…</span><button id="next" aria-label="Next page" disabled>Next</button></div><div class="actions"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div></div><div class="paper-scroll"><div id="paper" class="paper"><canvas id="canvas"></canvas><div id="targets"></div><textarea id="on-page-input" aria-label="Edit selected PDF text" rows="1" spellcheck="false" wrap="off"></textarea></div></div></section>
+<aside><h2>Try a correction</h2><p id="guide" class="muted">Loading the PDF engine…</p><div id="file-name"></div><dl><dt>Selected text</dt><dd id="selected-text">Click text on the page</dd><dt>Original font</dt><dd id="font-name">—</dd><dt>Font size</dt><dd id="font-size">—</dd><dt>Editing state</dt><dd id="edit-state">Loading</dd></dl><button id="suggested" disabled>Try the suggested edit</button><label class="field" for="fallback">Font when the original lacks a character</label><select id="fallback"><option value="">Original font (default)</option value="Roboto">Roboto — complete bundled font</option><option value="Helvetica">Helvetica</option><option value="Times-Roman">Times Roman</option><option value="Courier">Courier</option></select><div id="status" role="status" aria-live="polite">Starting…</div><div class="stack"><button id="preview" class="primary" disabled>Preview edit</button><button id="keep" class="primary hidden">Keep this edit</button><button id="cancel" disabled>Cancel edit</button></div><details><summary>What this experiment covers</summary><p>Horizontal, opaque text; same-font corrections; longer replacements; and explicit font substitutions. PDFs stay in this browser tab.</p><p>It does not yet implement line breaks, dragging, full formatting controls, OCR, rotated or complex text, draft recovery, or general layout collision detection. The export preview is authoritative; the typing box may use a browser approximation of the font.</p><p>Controlled samples passed visual and searchable-text checks. Arbitrary PDFs have not been certified for lossless editing. Unrelated overlapping text can be affected by the removal area.</p></details></aside></main>
+<footer>Local experiment · MuPDF.js 1.28.6 · Nothing is uploaded · Download before closing the tab</footer>
+<script type="module">
+import { mupdf, openPDF, inspectPage, planEdit, applyPlan, renderPage } from './engine.mjs';
+const $ = id => document.getElementById(id);
+const state = { bytes:null, doc:null, inspection:null, page:0, line:null, history:[], future:[], candidate:null, dirty:false, draft:false, name:'sample.pdf', scenario:'same-font', scale:1, fallbackFont:null, lastPlan:null };
+const descriptions = { 'same-font':'Click “Qty: 5 items” and change 5 to 6. Preview, keep the edit, then download.', 'longer-text':'Change “Qty: 9 items” to “Qty: 100 items”. Watch “items” move to make room.', 'missing-glyph':'This PDF embeds only the glyph for “5”. Try “6”, choose a replacement font, and preview your choice.' };
+function status(message,type=''){ $('status').textContent=message; $('status').className=type; }
+function controls(){
+  $('previous').disabled=!state.doc||state.page===0;
+  $('next').disabled=!state.doc||state.page>=state.doc.countPages()-1;
+  $('undo').disabled=!state.history.length;
+  $('redo').disabled=!state.future.length;
+  $('download').disabled=!state.bytes||state.draft||!!state.candidate;
+  $('preview').disabled=!state.line;
+  $('cancel').disabled=!state.line;
+  $('suggested').disabled=!state.line||!state.scenario;
+  $('keep').classList.toggle('hidden',!state.candidate);
+  $('edit-state').textContent=state.candidate?'Preview — not yet kept':state.draft?'Typing — not yet previewed':state.dirty?'Edits kept — download to save':state.history.length?'Edited copy downloaded':'Original document';
+}
+function draw(doc=state.doc){
+  const bounds=doc.loadPage(state.page).getBounds();
+  const width=bounds[2]-bounds[0], height=bounds[3]-bounds[1];
+  state.scale=Math.min(1.12,Math.max(350,document.querySelector('.paper-scroll').clientWidth-12)/width);
+  const image=renderPage(doc,state.page,state.scale*devicePixelRatio);
+  const canvas=$('canvas'); canvas.width=image.width;canvas.height=image.height;
+  const rgba=new Uint8ClampedArray(image.width*image.height*4);
+  const n=image.pixels.length/image.width/image.height;
+  for(let i=0,j=0;i<image.pixels.length;i+=n,j+=4){rgba[j]=image.pixels[i];rgba[j+1]=image.pixels[i+1];rgba[j+2]=image.pixels[i+2];rgba[j+3]=255;}
+  canvas.getContext('2d').putImageData(new ImageData(rgba,image.width,image.height),0,0);
+  $('paper').style.width=`${width*state.scale}px`;$('paper').style.height=`${height*state.scale}px`;
+  $('page-number').textContent=`Page ${state.page+1} of ${doc.countPages()}`;
+}
+function clearSelection(){
+  state.line=null;state.candidate=null;state.lastPlan=null;state.draft=false;
+  $('targets').style.display='';
+  $('on-page-input').style.display='none';$('selected-text').textContent='Click text on the page';$('font-name').textContent='—';$('font-size').textContent='—';$('fallback').value='';
+}
+function refresh(){
+  state.doc?.destroy();
+  state.doc=openPDF(state.bytes);state.inspection=inspectPage(state.doc,state.page);
+  draw();targets();controls();
+}
+function targets(){
+  $('targets').replaceChildren();
+  for(const line of state.inspection.lines){
+    const button=document.createElement('button');button.className='text-target';button.dataset.line=String(line.id);button.setAttribute('aria-label',`Edit: ${line.text}`);
+    const [x0,y0,x1,y1]=line.bbox;Object.assign(button.style,{left:`${x0*state.scale}px`,top:`${y0*state.scale}px`,width:`${(x1-x0)*state.scale}px`,height:`${(y1-y0)*state.scale}px`});
+    button.addEventListener('click',()=>selectLine(line));$('targets').append(button);
+  }
+}
+function selectLine(line){
+  if(state.draft||state.candidate){status('Keep or cancel the current edit before selecting another line.','warning');return;}
+  if(!line.supported){status('This line uses a text structure outside this experiment’s horizontal-text support.','warning');return;}
+  state.line=line;state.candidate=null;$('fallback').value='';
+  $('selected-text').textContent=line.text;$('font-name').textContent=line.fontName;$('font-size').textContent=`${line.size.toFixed(1)} pt`;
+  const input=$('on-page-input');input.value=line.text;
+  const font=/Roboto/i.test(line.fontName)?'Roboto':/Times|serif/i.test(line.fontName)?'serif':/Courier|mono/i.test(line.fontName)?'monospace':'Arial, sans-serif';
+  Object.assign(input.style,{display:'block',left:`${line.bbox[0]*state.scale-2}px`,top:`${line.bbox[1]*state.scale}px`,width:`${Math.min(state.inspection.bounds[2]-line.bbox[0]-10,Math.max(line.bbox[2]-line.bbox[0]+50,180))*state.scale}px`,height:`${Math.max(34,(line.bbox[3]-line.bbox[1])*state.scale+6)}px`,fontSize:`${line.size*state.scale}px`,fontFamily:font});
+  input.focus();input.select();status('Type in the selected line, then preview the actual PDF result.');controls();
+}
+async function load(bytes,name,scenario=null){
+  const candidate=openPDF(bytes);
+  if(candidate.needsPassword()){candidate.destroy();throw new Error('Password-protected PDFs are outside this prototype.');}
+  if(!candidate.countPages()){candidate.destroy();throw new Error('This PDF has no pages.');}candidate.destroy();
+  state.bytes=bytes;state.name=name;state.scenario=scenario;state.page=0;state.history=[];state.future=[];state.dirty=false;clearSelection();refresh();
+  $('file-name').textContent=name;$('guide').textContent=descriptions[scenario]||'Click a line of existing text. Make a correction and preview it before keeping it.';
+  document.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.case===scenario)));
+  status(state.inspection.lines.length?'Ready. Click text to edit.':'No text was found on this page. Scans and OCR are outside this prototype.',state.inspection.lines.length?'':'warning');
+}
+function canLeave(){return !(state.dirty||state.draft||state.candidate)||confirm('Open another document and discard this session’s unsaved changes?');}
+async function sample(name){const r=await fetch(`./fixtures/${name}.pdf`);if(!r.ok)throw new Error('Sample PDF could not be loaded.');await load(new Uint8Array(await r.arrayBuffer()),`${name}.pdf`,name);}
+function guarded(fn){return async (...args)=>{try{await fn(...args);}catch(e){status(e.message||String(e),'error');console.error(e);controls();}};}
+document.querySelectorAll('[data-case]').forEach(b=>b.addEventListener('click',guarded(async()=>{if(canLeave())await sample(b.dataset.case);})));
+$('file').addEventListener('change',guarded(async e=>{const file=e.target.files[0];if(file&&canLeave())await load(new Uint8Array(await file.arrayBuffer()),file.name);e.target.value='';}));
+function draftChanged(){if(state.candidate){state.candidate=null;draw();$('targets').style.display='';}state.draft=$('on-page-input').value!==state.line?.text;controls();}
+$('on-page-input').addEventListener('input',draftChanged);
+$('on-page-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('preview').click();}if(e.key==='Escape')$('cancel').click();});
+$('fallback').addEventListener('change',()=>{if(state.line){draftChanged();status('Preview the result to inspect this font choice.');}});
+$('suggested').addEventListener('click',()=>{const input=$('on-page-input');input.value=state.scenario==='longer-text'?state.line.text.replace('9','100'):state.line.text.replace('5','6');draftChanged();input.focus();});
+$('preview').addEventListener('click',guarded(async()=>{
+  if(!state.line)return;
+  const value=$('on-page-input').value;
+  if(value===state.line.text){status('Change the selected text first.');return;}
+  const working=openPDF(state.bytes);const inspection=inspectPage(working,state.page);
+  let fallback=null;
+  if($('fallback').value==='Roboto'){
+    const bytes=await (await fetch('./fixtures/Roboto-Regular.ttf')).arrayBuffer();fallback=new mupdf.Font('Roboto',bytes);
+  }else if($('fallback').value)fallback=new mupdf.Font($('fallback').value);
+  const plan=planEdit(inspection,state.line.id,value,fallback);
+  if(plan.missing.length&&!plan.glyphs){status(`The original embedded font cannot supply: ${plan.missing.join(' ')}. Choose a replacement font above, then preview it. You can continue with a substitute.`,'warning');working.destroy();return;}
+  state.candidate=applyPlan(working,inspection,plan);state.lastPlan=plan;
+  const preview=openPDF(state.candidate);draw(preview);preview.destroy();working.destroy();
+  $('on-page-input').style.display='none';$('targets').style.display='none';
+  const explanation=plan.substituted?`Preview uses ${plan.substitution} for the affected word. Keep this edit only if the appearance works for you.`:'Preview uses the original PDF font. Inspect the result, then keep the edit.';
+  status(explanation+(plan.overflow?'\nThe text may extend past available space. Cancel and shorten it if needed.':''),plan.substituted||plan.overflow?'warning':'success');controls();
+}));
+$('keep').addEventListener('click',guarded(()=>{
+  if(!state.candidate)return;state.history.push(state.bytes);state.future=[];state.bytes=state.candidate;state.dirty=true;clearSelection();$('targets').style.display='';refresh();status('Edit kept. Download the PDF to save your changes.','success');
+}));
+$('cancel').addEventListener('click',guarded(()=>{clearSelection();$('targets').style.display='';draw();controls();status('Edit cancelled.');}));
+for(const [id,delta] of [['previous',-1],['next',1]])$(id).addEventListener('click',guarded(()=>{if(state.draft||state.candidate){status('Keep or cancel the current edit before changing pages.','warning');return;}clearSelection();state.page+=delta;refresh();status('Click text to edit.');}));
+$('undo').addEventListener('click',guarded(()=>{if(!state.history.length)return;state.future.push(state.bytes);state.bytes=state.history.pop();state.dirty=true;clearSelection();$('targets').style.display='';refresh();status('Last edit undone.');}));
+$('redo').addEventListener('click',guarded(()=>{if(!state.future.length)return;state.history.push(state.bytes);state.bytes=state.future.pop();state.dirty=true;clearSelection();$('targets').style.display='';refresh();status('Edit restored.');}));
+$('download').addEventListener('click',()=>{
+  if(!state.bytes||state.draft||state.candidate)return;
+  const url=URL.createObjectURL(new Blob([state.bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=state.name.replace(/\.pdf$/i,'')+'-edited.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);state.dirty=false;controls();status('PDF download started.','success');
+});
+window.addEventListener('beforeunload',e=>{if(state.dirty||state.draft||state.candidate){e.preventDefault();e.returnValue='';}});
+await guarded(()=>sample('same-font'))();
+</script>
+</body>
+</html>
