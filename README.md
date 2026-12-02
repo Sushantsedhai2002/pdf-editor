@@ -16,7 +16,11 @@ npm install
 npm run prototype
 ```
 
-Open <http://127.0.0.1:4173>. Pick a sample or open a PDF, click text, type a correction, preview it, keep the edit, and download. For the missing-character sample, choose a replacement font before previewing. Files remain in browser memory.
+Open the local URL printed by the server. Choose **Try a sample**, click a quantity, and replace it. Click the next quantity to keep editing, then choose **Download PDF**. Use **Preview** to review the exported document whenever you want. Files remain in browser memory.
+
+Select text to change its font, size, color, or styling. Use **More fonts** to search the Google Fonts catalog. To try wrapping, extend the sentence under **Notes** on page 1. **Enter** adds a line break in prose. In a quantity or other single-line field it keeps the edit.
+
+To try an overlap warning, enter a long number in the first quantity. To try the font prompt, open `prototype/fixtures/missing-glyph.pdf` and type `q` after `5`. The draft keeps `5q` while you choose and preview a replacement font.
 
 ```sh
 npm run experiment

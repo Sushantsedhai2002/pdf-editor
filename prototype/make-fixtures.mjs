@@ -22,3 +22,40 @@ for (const kind of ['same-font', 'longer-text', 'missing-glyph']) {
   second.drawText('Page two must remain unchanged.', { x: 48, y: 720, size: 18, font: ui });
   await writeFile(new URL(`./fixtures/${kind}.pdf`, import.meta.url), await doc.save());
 }
+
+const sample = await PDFDocument.create();
+sample.registerFontkit(fontkit);
+const body = await sample.embedFont(fontBytes);
+const heading = await sample.embedFont(StandardFonts.HelveticaBold);
+const ink = rgb(.10, .13, .23);
+const muted = rgb(.31, .35, .46);
+const violet = rgb(.32, .24, .87);
+const paper = [612, 792];
+const first = sample.addPage(paper);
+const write = (page, text, x, y, size = 13, color = ink, font = body) => {
+  page.drawText(text, { x, y, size, color, font });
+};
+const rule = (page, y) => page.drawLine({ start: { x: 48, y }, end: { x: 564, y }, color: rgb(.88, .88, .94), thickness: 1 });
+write(first, 'STUDIO NORTH', 48, 734, 12, violet, heading);
+write(first, 'Order summary', 48, 675, 34, ink, heading);
+write(first, 'Workshop supplies', 48, 645, 14, muted);
+rule(first, 615);
+write(first, 'ITEM', 48, 583, 10, muted, heading);
+write(first, 'QUANTITY', 291, 583, 10, muted, heading);
+write(first, 'UNIT PRICE', 466, 583, 10, muted, heading);
+first.drawRectangle({ x: 45, y: 518, width: 522, height: 46, color: rgb(.96, .95, 1) });
+write(first, 'Sketchbooks', 54, 535, 16);
+write(first, '5', 296, 535, 17);
+write(first, '$12.00', 471, 535, 16);
+write(first, 'Pencil sets', 54, 487, 16);
+write(first, '9', 296, 487, 17);
+write(first, '$8.00', 471, 487, 16);
+rule(first, 464);
+write(first, 'Notes', 48, 421, 16, ink, heading);
+write(first, 'Review quantities before placing the order.', 48, 391, 14, muted);
+const second = sample.addPage(paper);
+write(second, 'STUDIO NORTH', 48, 734, 12, violet, heading);
+write(second, 'Delivery notes', 48, 675, 34, ink, heading);
+write(second, 'Deliver to the front desk on the ground floor.', 48, 631, 14, muted);
+rule(second, 600);
+await writeFile(new URL('./fixtures/order-summary.pdf', import.meta.url), await sample.save());
